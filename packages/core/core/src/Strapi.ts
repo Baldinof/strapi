@@ -619,6 +619,12 @@ export interface StrapiOptions {
   distDir: string;
   autoReload?: boolean;
   serveAdminPanel?: boolean;
+  /**
+   * Configuration provided programmatically, merged on top of (and taking precedence over)
+   * the configuration loaded from the `config/` directory and the built-in defaults.
+   * Used by facades (e.g. the single-file app) that boot Strapi without a `config/` folder.
+   */
+  config?: Record<string, unknown>;
 }
 
 export default Strapi;

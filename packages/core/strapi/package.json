@@ -84,6 +84,20 @@
       "require": "./dist/admin-test.js",
       "default": "./dist/admin-test.js"
     },
+    "./single": {
+      "types": "./dist/single/index.d.ts",
+      "source": "./src/single/index.ts",
+      "import": "./dist/single.mjs",
+      "require": "./dist/single.js",
+      "default": "./dist/single.js"
+    },
+    "./attributes": {
+      "types": "./dist/attributes/index.d.ts",
+      "source": "./src/attributes/index.ts",
+      "import": "./dist/attributes.mjs",
+      "require": "./dist/attributes.js",
+      "default": "./dist/attributes.js"
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
@@ -153,6 +167,7 @@
     "ora": "5.4.1",
     "outdent": "0.8.0",
     "pkg-up": "3.1.0",
+    "pluralize": "8.0.0",
     "prettier": "3.6.2",
     "react-refresh": "0.14.0",
     "read-pkg-up": "7.0.1",
@@ -173,6 +188,7 @@
     "@types/jest": "29.5.2",
     "@types/lodash": "^4.14.191",
     "@types/node": "20.19.41",
+    "@types/pluralize": "0.0.32",
     "@types/webpack-bundle-analyzer": "4.7.0",
     "@types/webpack-hot-middleware": "2.25.12",
     "eslint-config-custom": "5.54.0",

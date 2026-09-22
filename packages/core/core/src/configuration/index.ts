@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 import os from 'os';
 import path from 'path';
+import { existsSync } from 'fs';
 import _ from 'lodash';
 import { omit } from 'lodash/fp';
 import dotenv from 'dotenv';
 import type { Core } from '@strapi/types';
-import { strings } from '@strapi/utils';
+import { strings, importDefault } from '@strapi/utils';
 
 import { getConfigUrls, getAbsoluteAdminUrl, getAbsoluteServerUrl } from './urls';
 import loadConfigDir from './config-loader';
@@ -73,10 +74,38 @@ const defaultConfig = {
   } satisfies Partial<Core.Config.Api>,
 };
 
+/**
+ * Config carried by a single-file app (see `@strapi/strapi/single`). The app's default export
+ * exposes its resolved config on this global symbol; we read it here so the classic CLI
+ * (`strapi build`/`develop`/`start`) can boot without a `config/` directory.
+ */
+const SINGLE_APP_CONFIG = Symbol.for('strapi.single.config');
+
+const loadSingleFileConfig = (distDir: string): Record<string, unknown> | undefined => {
+  const indexPath = path.join(distDir || process.cwd(), 'src', 'index.js');
+  if (!existsSync(indexPath)) {
+    return undefined;
+  }
+  const appModule = importDefault(indexPath) as Record<PropertyKey, unknown> | undefined;
+  return appModule?.[SINGLE_APP_CONFIG] as Record<string, unknown> | undefined;
+};
+
 export const loadConfiguration = (opts: StrapiOptions) => {
-  const { appDir, distDir, autoReload = false, serveAdminPanel = true } = opts;
+  const {
+    appDir,
+    distDir,
+    autoReload = false,
+    serveAdminPanel = true,
+    config: programmaticConfig,
+  } = opts;
 
   const pkgJSON = require(path.resolve(appDir, 'package.json'));
+
+  // Single-file apps (package.json `strapi.single: true`) provide their config from the app
+  // module itself rather than a `config/` directory. Gated by the marker so normal apps are
+  // untouched (we never eagerly require their src/index here).
+  const singleFileConfig =
+    _.get(pkgJSON, 'strapi.single') === true ? loadSingleFileConfig(distDir) : undefined;
 
   const configDir = path.resolve(distDir || process.cwd(), 'config');
 
@@ -102,7 +131,16 @@ export const loadConfiguration = (opts: StrapiOptions) => {
   const envDir = path.resolve(configDir, 'env', process.env.NODE_ENV as string);
   const envConfig = loadConfigDir(envDir);
 
-  const config = _.merge(rootConfig, defaultConfig, baseConfig, envConfig);
+  // Precedence (low → high): defaults, `config/` dir, single-file app config, env-specific
+  // config, then any config passed programmatically to `createStrapi`.
+  const config = _.merge(
+    rootConfig,
+    defaultConfig,
+    baseConfig,
+    singleFileConfig ?? {},
+    envConfig,
+    programmaticConfig ?? {}
+  );
 
   const { serverUrl, adminUrl } = getConfigUrls(config);
 
